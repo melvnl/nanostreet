@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
+import { HttpError } from '../../../infrastructure/http/client';
+
 export type Loadable<T> =
   | { status: 'loading' }
   | { status: 'failed'; message: string }
@@ -54,5 +56,5 @@ export function useLoad<T>(load: () => Promise<T>) {
 }
 
 export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong.';
+  return error instanceof HttpError ? error.message : 'Something went wrong. Try again.';
 }

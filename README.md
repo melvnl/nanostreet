@@ -46,7 +46,7 @@ cd mobile
 EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo start
 ```
 
-If the app says "Could not load", open `http://<your computer's address>:8000/docs` in the phone's browser. If that fails too, check the Wi-Fi and the computer's firewall.
+If the app says "Could not load", the terminal running Expo shows the address it tried. The app itself never shows it. Open `http://<your computer's address>:8000/docs` in the phone's browser. If that fails too, check the Wi-Fi and the computer's firewall.
 
 The app was tested on an iPhone with Expo Go. Android and the iOS Simulator were not tested.
 

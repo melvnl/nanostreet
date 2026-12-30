@@ -13,8 +13,12 @@ jest.mock('react-native-reorderable-list', () => ({
 }));
 
 const originalFetch = globalThis.fetch;
+beforeEach(() => {
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+});
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  jest.restoreAllMocks();
 });
 
 /** Answers by "METHOD /path". A request nobody registered fails like a dead server. */
@@ -102,6 +106,23 @@ test('an unreachable backend shows an error with a retry, never an empty list', 
   await press('Try again');
   await screen.findByText('No watchlists yet');
   expect(screen.queryByText('Could not load')).toBeNull();
+});
+
+test.each([
+  ['the backend is down', undefined, /can't connect to NanoStreet/],
+  ['the backend crashes', { status: 500, body: 'KeyError: price' }, /went wrong on our side/],
+  [
+    'a proxy answers for the backend',
+    { status: 502, body: { message: 'upstream 10.0.0.7:8000 refused' } },
+    /went wrong on our side/,
+  ],
+  ['the answer is unreadable', { status: 200 }, /went wrong on our side/],
+])('when %s, the user sees no technical details', async (_case, answer, expected) => {
+  fakeBackend(answer ? { 'GET /watchlists': () => answer } : {});
+  await open('/');
+
+  const message = await screen.findByText(expected);
+  expect(message.props.children).not.toMatch(/http|\d|KeyError|upstream/);
 });
 
 test('loading looks different from empty', async () => {

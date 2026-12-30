@@ -7,6 +7,12 @@ const TIMEOUT_MS = 20_000;
 const developmentHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${developmentHost}:8000`;
 
+const CANNOT_CONNECT =
+  "We can't connect to NanoStreet right now. Check your internet connection and try again.";
+const TOO_SLOW = 'NanoStreet is taking too long to respond. Try again in a moment.';
+const SERVER_PROBLEM = 'Something went wrong on our side. Try again in a moment.';
+
+/** Its message is shown to the user, so it never holds an address, status code or stack trace. */
 export class HttpError extends Error {
   constructor(
     message: string,
@@ -34,27 +40,34 @@ export async function request<T>(
       signal: timeout.signal,
     });
     text = await response.text();
-  } catch {
-    throw new HttpError(
-      timeout.signal.aborted
-        ? 'The NanoStreet server took too long to answer.'
-        : `Could not reach the NanoStreet server at ${API_URL}.`,
-    );
+  } catch (error) {
+    logForDeveloper(method, path, error);
+    throw new HttpError(timeout.signal.aborted ? TOO_SLOW : CANNOT_CONNECT);
   } finally {
     clearTimeout(timer);
   }
 
   const payload = parseJson(text);
   if (!response.ok) {
-    throw new HttpError(
-      payload?.message ?? `The NanoStreet server answered with an error (${response.status}).`,
-      payload?.code ?? null,
-    );
+    // Only our backend sends a code. Without one, the message may come from a proxy or a crash.
+    if (payload?.code) {
+      throw new HttpError(payload.message, payload.code);
+    }
+    logForDeveloper(method, path, `status ${response.status}`);
+    throw new HttpError(SERVER_PROBLEM);
   }
   if (payload === null && response.status !== 204) {
-    throw new HttpError('The NanoStreet server sent an answer the app could not read.');
+    logForDeveloper(method, path, 'unreadable answer');
+    throw new HttpError(SERVER_PROBLEM);
   }
   return payload;
+}
+
+/** Appears in the Expo terminal. Release builds log nothing. */
+function logForDeveloper(method: string, path: string, reason: unknown) {
+  if (__DEV__) {
+    console.log(`${method} ${API_URL}${path} failed: ${reason}`);
+  }
 }
 
 function parseJson(text: string) {
