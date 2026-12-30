@@ -36,4 +36,4 @@ Observed by calling the live APIs on 2026-12-30 (UTC). "Fixture" means the respo
 
 ## Not observed live
 
-The backend also handles these, tested only with fake responses: timeouts, slow byte-by-byte responses, 5xx errors, HTML with status 200, `NaN`, negative prices, and prices sent as text.
+The backend also handles these, tested only with fake responses: timeouts, slow byte-by-byte responses, 5xx errors, HTML with status 200, cut-off or corrupted answers, `NaN`, negative prices, and prices sent as text.

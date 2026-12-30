@@ -322,3 +322,31 @@ def test_an_empty_watchlist_opens_while_both_providers_are_down(api, upstream):
 
     assert (response.status_code, response.json()["items"]) == (200, [])
     assert upstream.requests == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"",
+        b'{"chart": {"res',
+        b"[" * 200_000,
+        b'{"chart": {"result": [{"meta": {"currency": "\\ud800"}}]}}',  # half a character
+    ],
+    ids=["empty", "cut_off", "too_deep", "broken_text"],
+)
+def test_an_unreadable_answer_costs_one_stock_not_the_whole_watchlist(
+    api, upstream, saved_list, content
+):
+    upstream.on(AAPL, httpx.Response(200, content=content))
+
+    result = quotes(api, saved_list)
+
+    assert_no_prices(result["AAPL"], "provider_invalid_response")
+    assert result["7203.T"]["missing"] is None
+    assert result["BTC"]["missing"] is None
+
+
+def test_a_corrupted_answer_is_not_reported_as_unreachable(api, upstream, saved_list):
+    upstream.on(AAPL, httpx.DecodingError("not gzip"))
+
+    assert_no_prices(quotes(api, saved_list)["AAPL"], "provider_invalid_response")

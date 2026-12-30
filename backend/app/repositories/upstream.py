@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import math
 import time
@@ -82,6 +83,8 @@ class UpstreamClient:
             raise self.error(
                 MissingReason.PROVIDER_TIMEOUT, "did not answer in time", path
             ) from error
+        except httpx.DecodingError as error:
+            raise self.invalid_response(path) from error
         except httpx.RequestError as error:
             raise self.error(
                 MissingReason.PROVIDER_UNREACHABLE, "could not be reached", path
@@ -101,8 +104,11 @@ class UpstreamClient:
                 MissingReason.PROVIDER_ERROR, f"answered with an error ({status})", path, status
             )
         try:
-            return response.json()
-        except ValueError as error:
+            payload = response.json()
+            # JSON can hold half a character ("\ud800"), which our own response could not send.
+            json.dumps(payload, ensure_ascii=False).encode()
+            return payload
+        except (ValueError, RecursionError) as error:
             raise self.invalid_response(path) from error
 
     def invalid_response(self, path: str) -> UpstreamError:
