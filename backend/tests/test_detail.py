@@ -99,6 +99,9 @@ def test_coin_change_covers_24_hours_and_uses_one_request(api, upstream, saved_l
 
     [request] = [r for r in upstream.requests if r.url.host == "gecko.test"]
     assert request.url.params["ids"] == "bitcoin,pepe"
+    # CoinGecko returns 100 rows unless asked for more, and rounds tiny prices.
+    assert request.url.params["per_page"] == "250"
+    assert request.url.params["precision"] == "full"
 
 
 @pytest.mark.parametrize(
@@ -214,3 +217,108 @@ def test_markets_404_falls_back_to_history_near_24_hours_ago(api, upstream, save
     assert result["PEPE"]["latest_price"] == 4
     assert result["PEPE"]["previous_price"] is None
     assert result["PEPE"]["missing"]["reason"] == "previous_price_missing"
+
+
+def test_one_broken_stock_does_not_affect_the_others(api, upstream, saved_list):
+    upstream.on(AAPL, httpx.Response(500))
+    result = quotes(api, saved_list)
+    assert_no_prices(result["AAPL"], "provider_error")
+    assert result["7203.T"]["missing"] is None
+
+    # A saved stock that Yahoo no longer knows, for example after a delisting.
+    upstream.on(AAPL, httpx.Response(404))
+    result = quotes(api, saved_list)
+    assert_no_prices(result["AAPL"], "no_provider_data")
+    assert result["7203.T"]["missing"] is None
+
+
+def test_monday_is_compared_with_friday(api, upstream, saved_list):
+    chart = load("yahoo_chart_aapl_5d.json")
+    result = chart["chart"]["result"][0]
+    thursday, friday, monday = (
+        int(datetime(2026, 12, day, 14, 30, tzinfo=UTC).timestamp()) for day in (17, 18, 21)
+    )
+    result["meta"].update(regularMarketPrice=105, regularMarketTime=monday + 3600)
+    result["timestamp"] = [friday, thursday, monday]
+    result["indicators"]["quote"][0]["close"] = [100, 50, 104]
+    upstream.on(AAPL, chart)
+
+    aapl = quotes(api, saved_list)["AAPL"]
+
+    assert aapl["change_percent"] == pytest.approx(5)
+    assert aapl["previous_close_date"] == "2026-12-18"
+
+
+@pytest.mark.parametrize("damage", ["short_closes", "undated_bar", "no_bars", "unknown_timezone"])
+def test_an_unreliable_price_history_gives_no_daily_change(api, upstream, saved_list, damage):
+    """Each of these could otherwise pair a price with the wrong day."""
+    chart = load("yahoo_chart_aapl_5d.json")
+    result = chart["chart"]["result"][0]
+    if damage == "short_closes":
+        result["indicators"]["quote"][0]["close"].pop(0)
+    elif damage == "undated_bar":
+        result["timestamp"][-2] = None
+    elif damage == "no_bars":
+        del result["timestamp"], result["indicators"]
+    else:
+        result["meta"]["exchangeTimezoneName"] = "Mars/Olympus"
+    upstream.on(AAPL, chart)
+
+    aapl = quotes(api, saved_list)["AAPL"]
+
+    assert aapl["latest_price"] == 340.09
+    assert aapl["previous_price"] is None
+    assert aapl["change_percent"] is None
+    assert aapl["missing"] is not None
+
+
+@pytest.mark.parametrize(
+    ("field", "reason"),
+    [("currency", "currency_missing"), ("regularMarketTime", "latest_price_undated")],
+)
+def test_a_missing_currency_or_date_is_reported_not_guessed(
+    api, upstream, saved_list, field, reason
+):
+    chart = load("yahoo_chart_aapl_5d.json")
+    del chart["chart"]["result"][0]["meta"][field]
+    upstream.on(AAPL, chart)
+
+    aapl = quotes(api, saved_list)["AAPL"]
+
+    assert aapl["latest_price"] == 340.09
+    assert aapl["missing"]["reason"] == reason
+    if field == "currency":
+        assert aapl["currency"] is None
+    else:
+        assert aapl["latest_price_at"] is None
+        assert aapl["change_percent"] is None
+
+
+def test_history_fallback_survives_failures_and_broken_points(api, upstream, saved_list):
+    now = int(datetime(2026, 12, 30, 16, tzinfo=UTC).timestamp() * 1000)
+    day = 24 * 3600 * 1000
+    upstream.on(MARKETS, httpx.Response(404))
+    upstream.on(HISTORY.format("pepe"), httpx.Response(429))
+    upstream.on(
+        HISTORY.format("bitcoin"),
+        {"prices": [None, [now], ["soon", 7], [now - day, 100], [now, 110], [now + 1, None]]},
+    )
+
+    result = quotes(api, saved_list)
+
+    assert result["BTC"]["latest_price"] == 110
+    assert result["BTC"]["change_percent"] == pytest.approx(10)
+    assert_no_prices(result["PEPE"], "provider_rate_limited")
+
+    upstream.on(HISTORY.format("pepe"), httpx.Response(404))
+    assert_no_prices(quotes(api, saved_list)["PEPE"], "no_provider_data")
+
+
+def test_an_empty_watchlist_opens_while_both_providers_are_down(api, upstream):
+    watchlist_id = api.post("/watchlists", json={"name": "New"}).json()["id"]
+
+    # Nothing is registered upstream, so any request fails this test.
+    response = api.get(f"/watchlists/{watchlist_id}")
+
+    assert (response.status_code, response.json()["items"]) == (200, [])
+    assert upstream.requests == []

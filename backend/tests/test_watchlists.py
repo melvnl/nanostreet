@@ -3,6 +3,9 @@ import sqlite3
 import httpx
 import pytest
 from conftest import load, make_chart
+from fastapi.testclient import TestClient
+
+from app.main import create_app
 
 CHART = "yahoo.test/v8/finance/chart"
 MARKETS = "gecko.test/api/v3/coins/markets"
@@ -92,6 +95,11 @@ def test_an_outage_is_never_reported_as_an_unknown_asset(api, upstream):
     upstream.on("yahoo.test/*", httpx.Response(200, html="<html>Try later</html>"))
     assert add("crypto", "bitcoin") == (503, "provider_unavailable")
     assert add("stock", "AAPL") == (503, "provider_unavailable")
+    upstream.on("yahoo.test/*", httpx.Response(500))
+    assert add("stock", "AAPL") == (503, "provider_unavailable")
+    # Yahoo can also say "Not Found" in the body of a 200.
+    upstream.on("yahoo.test/*", {"chart": {"result": None, "error": {"code": "Not Found"}}})
+    assert add("stock", "NOPE") == (404, "unknown_asset")
     assert item_ids(api, watchlist_id) == []
 
 
@@ -120,3 +128,21 @@ def test_a_removed_item_stays_removed_and_new_items_go_last(api, saved_list):
     assert readded["id"] != d
     assert item_ids(api, saved_list) == [a, b, c, readded["id"]]
     assert api.put(f"{items_url}/order", json={"item_ids": [d, a, b, c]}).status_code == 409
+
+
+def test_watchlists_do_not_affect_each_other(api, saved_list):
+    other = api.post("/watchlists", json={"name": "Other"}).json()["id"]
+    aapl = {"asset_type": "stock", "provider_id": "AAPL"}
+    assert api.post(f"/watchlists/{other}/items", json=aapl).status_code == 201
+
+    [first, *_] = before = item_ids(api, saved_list)
+    assert api.delete(f"/watchlists/{other}/items/{first}").status_code == 404
+    assert item_ids(api, saved_list) == before
+
+
+def test_items_and_their_order_survive_a_restart(api, upstream, saved_list):
+    new_order = list(reversed(item_ids(api, saved_list)))
+    api.put(f"/watchlists/{saved_list}/items/order", json={"item_ids": new_order})
+
+    with TestClient(create_app(httpx.MockTransport(upstream.handle))) as restarted:
+        assert item_ids(restarted, saved_list) == new_order

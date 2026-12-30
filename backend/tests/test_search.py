@@ -73,3 +73,52 @@ def test_search_reports_the_failed_provider_and_keeps_the_other(api, upstream):
     assert [(f["provider"], f["reason"]) for f in body["failures"]] == [
         ("yahoo", "provider_rate_limited")
     ]
+
+
+def test_no_results_because_of_an_outage_is_not_the_same_as_no_results(api, upstream):
+    upstream.on("gecko.test/*", httpx.ConnectError("refused"))
+    upstream.on(YAHOO_SEARCH, load("yahoo_search_brk_dot_b.json"))
+    upstream.on(f"{CHART}/BRKC", NOT_FOUND)
+    one_down = api.get("/search", params={"q": "BRKC"}).json()
+    assert [r["symbol"] for r in one_down["results"]] == ["BRKC"]
+    assert [f["provider"] for f in one_down["failures"]] == ["coingecko"]
+
+    upstream.on("yahoo.test/*", httpx.ReadTimeout("slow"))
+    both_down = api.get("/search", params={"q": "BRKC"}).json()
+    assert both_down["results"] == []
+    assert {f["provider"]: f["reason"] for f in both_down["failures"]} == {
+        "yahoo": "provider_timeout",
+        "coingecko": "provider_unreachable",
+    }
+
+
+def test_a_company_name_search_survives_incomplete_rows(api, upstream):
+    # "apple inc" is not a symbol: looking it up as one is unregistered and fails this test.
+    upstream.on(
+        YAHOO_SEARCH,
+        {
+            "quotes": [
+                {"quoteType": "EQUITY", "longname": "Row without a symbol"},
+                {"quoteType": "EQUITY", "symbol": "AAPL", "longname": None, "shortname": None},
+                None,
+            ]
+        },
+    )
+    upstream.on(GECKO_SEARCH, {"coins": []})
+
+    body = api.get("/search", params={"q": "apple inc"}).json()
+
+    assert [(r["symbol"], r["name"], r["exchange"]) for r in body["results"]] == [
+        ("AAPL", "AAPL", None)
+    ]
+    assert body["failures"] == []
+
+
+def test_an_exact_coin_symbol_comes_before_similar_stocks(api, upstream):
+    upstream.on(YAHOO_SEARCH, {"quotes": [{"quoteType": "ETF", "symbol": "BTCO"}]})
+    upstream.on(f"{CHART}/BTC", NOT_FOUND)
+    upstream.on(GECKO_SEARCH, {"coins": [{"id": "bitcoin", "symbol": "BTC", "name": "Bitcoin"}]})
+
+    results = api.get("/search", params={"q": "btc"}).json()["results"]
+
+    assert [r["symbol"] for r in results] == ["BTC", "BTCO"]
