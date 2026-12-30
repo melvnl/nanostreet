@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HttpError } from '../../../infrastructure/http/client';
 import type { FoundAsset, SearchOutcome } from '../business/models';
+import { assetKey } from '../business/watchlist';
 import { addItem, searchAssets } from '../service/watchlistApi';
 import {
   AssetTypeBadge,
@@ -25,7 +26,13 @@ type SearchState =
   | { status: 'failed'; message: string }
   | { status: 'loaded'; outcome: SearchOutcome };
 
-export function AddAssetScreen({ watchlistId }: { watchlistId: number }) {
+type Props = {
+  watchlistId: number;
+  /** Keys of the assets that were in the watchlist when this screen opened. */
+  savedAssetKeys: string[];
+};
+
+export function AddAssetScreen({ watchlistId, savedAssetKeys }: Props) {
   const [query, setQuery] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState<SearchState>({ status: 'idle' });
@@ -69,7 +76,7 @@ export function AddAssetScreen({ watchlistId }: { watchlistId: number }) {
   };
 
   const add = async (asset: FoundAsset) => {
-    const key = keyOf(asset);
+    const key = assetKey(asset);
     setAddError(null);
     setAddStates((states) => ({ ...states, [key]: 'adding' }));
     try {
@@ -108,7 +115,7 @@ export function AddAssetScreen({ watchlistId }: { watchlistId: number }) {
         <FlatList
           contentContainerStyle={styles.list}
           data={search.outcome.results}
-          keyExtractor={keyOf}
+          keyExtractor={assetKey}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             search.outcome.failures.length > 0 ? (
@@ -127,7 +134,8 @@ export function AddAssetScreen({ watchlistId }: { watchlistId: number }) {
             )
           }
           renderItem={({ item }) => {
-            const addState = addStates[keyOf(item)];
+            const key = assetKey(item);
+            const addState = addStates[key] ?? (savedAssetKeys.includes(key) ? 'added' : undefined);
             return (
               <View style={styles.card}>
                 <View style={styles.identity}>
@@ -151,10 +159,6 @@ export function AddAssetScreen({ watchlistId }: { watchlistId: number }) {
       )}
     </View>
   );
-}
-
-function keyOf(asset: FoundAsset): string {
-  return `${asset.assetType}:${asset.providerId}`;
 }
 
 /** Tells apart assets with the same symbol: five coins are called PEPE. */

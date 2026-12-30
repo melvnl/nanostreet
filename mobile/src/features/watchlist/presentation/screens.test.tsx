@@ -211,3 +211,29 @@ test('a search during an outage is called incomplete, not "no matches"', async (
   await screen.findByText('No matches', {}, { timeout: 3000 });
   expect(screen.queryByText('This search is incomplete')).toBeNull();
 });
+
+test('search marks assets that are already in the watchlist, but not a coin with the same symbol', async () => {
+  const found = (asset_type: 'stock' | 'crypto', name: string): Schemas['SearchResult'] => ({
+    asset_type,
+    provider_id: 'ETH',
+    symbol: 'ETH',
+    name,
+    exchange: null,
+    market_cap_rank: null,
+  });
+  fakeBackend({
+    'GET /watchlists/1': () => detailOf(item(1, 'AAPL', 1), item(2, 'ETH', 1)),
+    'GET /search?q=eth': () => ({
+      status: 200,
+      body: { results: [found('stock', 'Ether ETF'), found('crypto', 'Ether coin')], failures: [] },
+    }),
+  });
+  await open('/watchlist/1');
+  await screen.findByText('AAPL');
+  await press('Add asset');
+  await fireEvent.changeText(await screen.findByLabelText('Search stocks and crypto'), 'eth');
+
+  await screen.findByText('Ether ETF', {}, { timeout: 3000 });
+  expect(screen.getByLabelText('Add Ether ETF')).toHaveTextContent('Added');
+  expect(screen.getByLabelText('Add Ether coin')).toHaveTextContent('Add');
+});

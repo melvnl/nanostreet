@@ -1,4 +1,9 @@
-import type { WatchlistItem } from './models';
+import type { Asset, WatchlistItem } from './models';
+
+/** Identifies an asset. Symbols do not: ETH is a coin and a stock. */
+export function assetKey(asset: Asset): string {
+  return `${asset.assetType}:${asset.providerId}`;
+}
 
 /** Highest daily change first. Items without one go last: unknown is not zero. */
 export function sortByDailyChange(items: WatchlistItem[]): WatchlistItem[] {

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { WatchlistItem } from '../business/models';
-import { inOrder, moveBy, sortByDailyChange, summarizeProblems } from '../business/watchlist';
+import { assetKey, inOrder, moveBy, sortByDailyChange, summarizeProblems } from '../business/watchlist';
 import { getWatchlist, removeItem, reorderItems } from '../service/watchlistApi';
 import { HttpError } from '../../../infrastructure/http/client';
 import {
@@ -145,7 +145,12 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
                 <View style={styles.buttons}>
                   <Button
                     label="Add asset"
-                    onPress={() => router.push(`/watchlist/${watchlistId}/add`)}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/watchlist/[id]/add',
+                        params: { id: watchlistId, saved: items.map(assetKey).join(',') },
+                      })
+                    }
                   />
                   {items.length > 1 && (
                     <Button kind="secondary" label="Reorder" onPress={startReorder} />
