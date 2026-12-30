@@ -108,6 +108,14 @@ Every item stays in the watchlist. Coins show "No price" with the reason, and st
 
 Everything the project installs or saves is inside this folder: `backend/.venv`, `backend/nanostreet.db`, `mobile/node_modules` and `mobile/.expo`. Delete the folder to remove it. Only the shared download caches of uv and npm stay on the computer, and Python 3.12 if uv had to install it.
 
+## Why there is no Docker setup
+
+I considered Docker to keep your computer clean, and left it out for three reasons:
+
+- `YAHOO_BASE_URL` and `COINGECKO_BASE_URL` may point at a fake provider on your computer. Inside a container, `localhost` is the container itself, so those addresses would need extra setup.
+- Expo Go on a phone has to reach the Expo server over Wi-Fi, which is harder from inside a container.
+- Dependencies already stay inside this folder, as described above.
+
 ## Where things are
 
 ```text
