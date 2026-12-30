@@ -22,6 +22,11 @@ Take-home: FastAPI backend in `backend/`, Expo app in `mobile/`, one git reposit
 - Coins: one `/coins/markets` request, falling back to `market_chart` when that endpoint returns 404.
 - Items without a daily change sort last. Sorting never changes the saved order.
 
+## Commands
+- After any change to the API models or routes: `uv run python -m scripts.export_openapi` in `backend/`, then `npm run generate:api` in `mobile/`. A backend test fails if the export is out of date.
+- Backend checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- Mobile checks: `npm test`, `npm run typecheck`, `npm run lint`
+
 ## Documents
 - `documents/brief.md`: requirements with ids and status. Update the status when a requirement is finished.
 - `documents/api-quirks.md`: observed Yahoo and CoinGecko behavior. Read it before changing `app/repositories` or `app/services`. Add only what a real call showed, with its date.

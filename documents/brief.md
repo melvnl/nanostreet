@@ -16,8 +16,8 @@ A watchlist app for stocks and crypto: a FastAPI backend that reads public marke
 | B6 | Detail: type, latest and previous price, daily change, dates | Done |
 | B7 | Never present a missing value as a real number | Done |
 | B8 | One provider failing keeps the whole watchlist visible, with reasons | Done |
-| B9 | Export the schema to `backend/openapi.json` | To do |
-| M1 | Generate TypeScript types from the schema and use them in the API layer | To do |
+| B9 | Export the schema to `backend/openapi.json` | Done |
+| M1 | Generate TypeScript types from the schema and use them in the API layer | Types generated; API layer to do |
 | M2 | Watchlist list: create, delete, open | To do |
 | M3 | Watchlist detail: search, add, remove, reorder | To do |
 | M4 | Sort by daily change and return to the saved order | To do |
