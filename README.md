@@ -137,7 +137,25 @@ Good places to start reading: `backend/app/services/daily_change.py` and `backen
 - `documents/`: the detail behind it. [Requirements and status](documents/brief.md), [22 API quirks](documents/api-quirks.md) and [the decision records](documents/adr/).
 - `CLAUDE.md`: instructions for the AI agent that helped build this.
 
-I normally build with AI agents through a "Software Factory" workflow of PRDs, specs, decision records and approval gates. That is too heavy for a take-home this size, so I kept only the `documents/` folder from it.
+## How I work with AI agents
+
+I keep my skills, agent roles and safety hooks for Claude Code in [melvnl/agent-skills](https://github.com/melvnl/agent-skills). For a larger project I use its "Software Factory" workflow. The agents do the work, and I approve the spec, the design decisions and the merge:
+
+1. Write a spec with acceptance criteria.
+2. Write the technical design, with a decision record (ADR) for each significant choice.
+3. Split the work into small tasks, each with its own tests.
+4. Implement one task at a time, starting with a failing test.
+5. Run every check, then have a different agent or person review the code.
+
+The full workflow adds 26 workflow files and about 15 project documents, which is too much for a take-home. This is what I kept:
+
+| Part | How I used it here |
+|---|---|
+| Brief and decision records | The `documents/` folder |
+| `backend-engineer` role | Wrote the first version of the backend and its tests |
+| `code-reviewer` role | Guided a separate review, which found the timeout bug in `DECISIONS.md` |
+| Safety hooks | Blocked risky commands and access to secret files |
+| My own checks | Made the open decisions, tested on my iPhone and reported what looked wrong |
 
 ## Time spent
 
