@@ -33,9 +33,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
-export function ErrorNotice({ message }: { message: string }) {
+export function ErrorNotice({ title, message }: { title?: string; message: string }) {
   return (
     <View accessibilityRole="alert" style={[styles.notice, styles.errorNotice]}>
+      {title && <Text style={styles.errorTitle}>{title}</Text>}
       <Text style={styles.errorText}>{message}</Text>
     </View>
   );
@@ -51,6 +52,19 @@ export function WarningNotice({ title, lines }: { title: string; lines: string[]
         </Text>
       ))}
     </View>
+  );
+}
+
+export type ActionFailure = { title: string; message: string };
+
+/** Sits above the scrolling list, so a failure is seen however far the user has scrolled. */
+export function PinnedFailure({ failure }: { failure: ActionFailure | null }) {
+  return (
+    failure && (
+      <View style={styles.pinned}>
+        <ErrorNotice message={failure.message} title={failure.title} />
+      </View>
+    )
   );
 }
 
@@ -124,7 +138,9 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 20, fontWeight: '600', textAlign: 'center' },
   secondary: { color: colors.secondaryText, fontSize: 15, textAlign: 'center' },
   notice: { alignSelf: 'stretch', borderRadius: 16, borderWidth: 1, gap: 4, padding: 14 },
+  pinned: { paddingHorizontal: 16, paddingTop: 12 },
   errorNotice: { backgroundColor: colors.errorBackground, borderColor: colors.error },
+  errorTitle: { color: colors.error, fontSize: 15, fontWeight: '600' },
   errorText: { color: colors.error, fontSize: 15 },
   warningNotice: { backgroundColor: colors.warningBackground, borderColor: colors.warning },
   warningTitle: { color: colors.warning, fontSize: 15, fontWeight: '600' },

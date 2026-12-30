@@ -1,4 +1,4 @@
-import { formatChange, formatComparedWith, formatPrice } from './format';
+import { formatChange, formatComparedWith, formatPrice, formatTime } from './format';
 
 test.each([
   [700000, 'USD', '$700,000.00'],
@@ -21,6 +21,21 @@ test('a change keeps its direction, and a tiny fall is not shown as -0.00%', () 
   expect(formatChange(1.2345)).toBe('+1.23%');
   expect(formatChange(-0.964)).toBe('-0.96%');
   expect(formatChange(-0.001)).toBe('0.00%');
+});
+
+beforeAll(() => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 31) });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
+
+test('an old price shows its year, so it cannot pass for a recent one', () => {
+  expect(formatTime(new Date(2026, 11, 30, 9, 5))).toBe('30 Dec, 9:05');
+  expect(formatTime(new Date(2024, 11, 30, 9, 5))).toBe('30 Dec 2024, 9:05');
+  expect(formatComparedWith({ kind: 'previousClose', date: '2024-12-27' })).toBe(
+    'vs 27 Dec 2024 close',
+  );
 });
 
 test('the closing date does not move with the phone timezone', () => {

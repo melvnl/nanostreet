@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import type { components } from '../../../data/api/generated/schema';
@@ -236,4 +236,16 @@ test('search marks assets that are already in the watchlist, but not a coin with
   await screen.findByText('Ether ETF', {}, { timeout: 3000 });
   expect(screen.getByLabelText('Add Ether ETF')).toHaveTextContent('Added');
   expect(screen.getByLabelText('Add Ether coin')).toHaveTextContent('Add');
+});
+
+test('a failed removal keeps the item and stays visible however far the list is scrolled', async () => {
+  fakeBackend({ 'GET /watchlists/1': () => detailOf(item(1, 'A', 1), item(2, 'B', 2)) });
+  await open('/watchlist/1');
+  await screen.findByText('B');
+
+  await press('Remove B');
+
+  await screen.findByText('Could not remove B');
+  expect(within(screen.getByLabelText('Watchlist items')).queryByText('Could not remove B')).toBeNull();
+  expect(shownSymbols()).toEqual(['A', 'B']);
 });

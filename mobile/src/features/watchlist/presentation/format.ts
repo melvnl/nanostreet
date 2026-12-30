@@ -29,12 +29,19 @@ export function formatComparedWith(comparedWith: ComparedWith): string {
     return 'vs 24h earlier';
   }
   // Split the text: new Date('2026-12-29') would show 28 Dec in American timezones.
-  const [, month, day] = comparedWith.date.split('-').map(Number);
-  return `vs ${day} ${MONTHS[month - 1]} close`;
+  const [year, month, day] = comparedWith.date.split('-').map(Number);
+  return `vs ${formatDate(year, month - 1, day)} close`;
 }
 
 /** In the phone's timezone. */
 export function formatTime(time: Date): string {
   const minutes = String(time.getMinutes()).padStart(2, '0');
-  return `${time.getDate()} ${MONTHS[time.getMonth()]}, ${time.getHours()}:${minutes}`;
+  const date = formatDate(time.getFullYear(), time.getMonth(), time.getDate());
+  return `${date}, ${time.getHours()}:${minutes}`;
+}
+
+/** Shows the year only when it is not this year, so an old price cannot pass for a recent one. */
+function formatDate(year: number, monthIndex: number, day: number): string {
+  const date = `${day} ${MONTHS[monthIndex]}`;
+  return year === new Date().getFullYear() ? date : `${date} ${year}`;
 }

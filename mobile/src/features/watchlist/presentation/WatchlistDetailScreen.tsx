@@ -7,11 +7,13 @@ import { assetKey, inOrder, moveBy, sortByDailyChange, summarizeProblems } from 
 import { getWatchlist, removeItem, reorderItems } from '../service/watchlistApi';
 import { HttpError } from '../../../infrastructure/http/client';
 import {
+  type ActionFailure,
   Button,
   EmptyState,
   ErrorNotice,
   ErrorState,
   Loading,
+  PinnedFailure,
   PillSwitch,
   WarningNotice,
 } from './components';
@@ -28,7 +30,7 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
   const [draftOrder, setDraftOrder] = useState<number[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
 
   if (state.status === 'loading') {
     return <Loading label="Loading prices…" />;
@@ -46,31 +48,31 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
       : items;
 
   const remove = async (item: WatchlistItem) => {
-    setActionError(null);
+    setFailure(null);
     try {
       await removeItem(watchlistId, item.id);
       update((detail) => ({ ...detail, items: detail.items.filter(({ id }) => id !== item.id) }));
     } catch (error) {
-      setActionError(messageOf(error));
+      setFailure({ title: `Could not remove ${item.symbol}`, message: messageOf(error) });
       reload();
     }
   };
 
   const startReorder = () => {
     setView('savedOrder');
-    setActionError(null);
+    setFailure(null);
     setDraftOrder(items.map((item) => item.id));
   };
 
   const saveOrder = async (ids: number[]) => {
     setSaving(true);
-    setActionError(null);
+    setFailure(null);
     try {
       await reorderItems(watchlistId, ids);
       update((detail) => ({ ...detail, items: inOrder(detail.items, ids) }));
       setDraftOrder(null);
     } catch (error) {
-      setActionError(messageOf(error));
+      setFailure({ title: 'Could not save the order', message: messageOf(error) });
       // The list changed on another phone, so this draft can never be saved.
       if (error instanceof HttpError && error.code === 'order_mismatch') {
         setDraftOrder(null);
@@ -82,6 +84,7 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
   };
 
   const refresh = async () => {
+    setFailure(null);
     setRefreshing(true);
     await reload();
     setRefreshing(false);
@@ -117,6 +120,7 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
   return (
     <>
       <Stack.Screen options={{ title: name }} />
+      <PinnedFailure failure={failure} />
       <FlatList
         accessibilityLabel="Watchlist items"
         contentContainerStyle={styles.list}
@@ -168,7 +172,6 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
                 )}
               </>
             )}
-            {actionError && <ErrorNotice message={actionError} />}
             {state.refreshError && (
               <ErrorNotice message={`These prices may be out of date. ${state.refreshError}`} />
             )}
