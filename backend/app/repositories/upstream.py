@@ -37,9 +37,10 @@ class UpstreamClient:
 
     async def get_json(self, path: str, params: dict | None = None):
         try:
-            async with self.slots:
+            # httpx limits each read, not the whole request, so a slow trickle needs its own limit.
+            async with self.slots, asyncio.timeout(TIMEOUT_SECONDS):
                 response = await self.http.get(path, params=params, timeout=TIMEOUT_SECONDS)
-        except httpx.TimeoutException as error:
+        except (httpx.TimeoutException, TimeoutError) as error:
             raise self.error(
                 MissingReason.PROVIDER_TIMEOUT, "did not answer in time", path
             ) from error
