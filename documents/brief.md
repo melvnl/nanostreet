@@ -25,7 +25,7 @@ A watchlist app for stocks and crypto: a FastAPI backend that reads public marke
 | M6 | Loading, empty, error and partial-data states look different | Done |
 | M7 | Show the backend's daily change without recalculating it | Done |
 | E1 | A reorder from an out-of-date list never drops or restores an item | Done; tested in the backend and the app |
-| E2 | 20 stocks and 10 coins open reliably and repeatedly; upstream requests measured | To do |
+| E2 | 20 stocks and 10 coins open reliably and repeatedly; upstream requests measured | Done: 21 requests on the first open, 0 on an immediate second |
 
 Out of scope: login, deployment, live streaming prices, charts, renaming watchlists, pixel-perfect design.
 
@@ -37,6 +37,7 @@ Out of scope: login, deployment, live streaming prices, charts, renaming watchli
 | What is "daily change"? | [ADR-0002](adr/0002-daily-change.md) |
 | How does a user learn what is missing and why? | [ADR-0003](adr/0003-missing-data-and-provider-failures.md) |
 | Which endpoint prices coins? | [ADR-0004](adr/0004-price-coins-in-one-request.md) |
+| How often are the providers asked? | [ADR-0006](adr/0006-share-upstream-answers-for-30-seconds.md) |
 | What happens to a reorder from an old list? | [ADR-0005](adr/0005-reorder-needs-the-exact-items.md) |
 | Is an ETF a stock? | Yes. `ETH`, which the brief calls a stock, is an ETF. |
 | Can two watchlists share a name? | Yes. The id identifies a watchlist. |

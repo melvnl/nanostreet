@@ -25,7 +25,7 @@ Observed by calling the live APIs on 2026-12-30 (UTC). "Fixture" means the respo
 |---|---|---|
 | C1 | Five coins share the symbol `PEPE`. Fixture. | Identifies a coin by its CoinGecko id |
 | C2 | `/coins/markets` leaves out unknown ids without an error. Fixture. | Treats an absent id as unknown |
-| C3 | The sixth request in a quick series got 429 with `retry-after: 60`. | Prices all coins in one request. Caching is planned (E2) |
+| C3 | The sixth request in a quick series got 429 with `retry-after: 60`. | Prices all coins in one request, keeps answers for 30 seconds, and waits as long as `retry-after` says |
 | C4 | `/coins/markets` returns 100 rows by default. | Asks for 250 |
 | C5 | Default prices of tiny coins are rounded to 8 decimals: SHIB was `0.00000304` against `0.0000030433…` with `precision=full`. | Asks for `precision=full` |
 | C6 | `price_change_24h` and `price_change_percentage_24h` can disagree in one response. In the fixture BTC is 0.92% by amount and 0.94% by percentage; about 35 minutes later both gave 0.73%. | Calculates the percentage from the two prices it returns |

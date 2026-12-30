@@ -20,6 +20,7 @@ Take-home: FastAPI backend in `backend/`, Expo app in `mobile/`, one git reposit
 - Return currency with every price. `GBp`, `ZAc` and `ILA` are hundredths of the pound, rand and shekel.
 - A missing value is `null` with a reason, never 0. A provider failure keeps every item in the response.
 - Coins: one `/coins/markets` request, falling back to `market_chart` when that endpoint returns 404.
+- Upstream answers are shared for 30 seconds. `UPSTREAM_CACHE_SECONDS=0` turns that off.
 - Items without a daily change sort last. Sorting never changes the saved order.
 
 ## Commands

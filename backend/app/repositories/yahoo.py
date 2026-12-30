@@ -10,11 +10,16 @@ USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36
 
 
 class YahooRepository:
-    def __init__(self, base_url: str, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(
+        self,
+        base_url: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+        cache_seconds: float = 0,
+    ):
         self.http = httpx.AsyncClient(
             base_url=base_url, headers={"User-Agent": USER_AGENT}, transport=transport
         )
-        self.client = UpstreamClient(Provider.YAHOO, "Yahoo Finance", self.http)
+        self.client = UpstreamClient(Provider.YAHOO, "Yahoo Finance", self.http, cache_seconds)
 
     async def search(self, query: str) -> list[dict]:
         path = "/v1/finance/search"

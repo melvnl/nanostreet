@@ -16,13 +16,17 @@ from app.services.watchlists import WatchlistService
 
 YAHOO_URL = "https://query1.finance.yahoo.com"
 COINGECKO_URL = "https://api.coingecko.com/api/v3"
+CACHE_SECONDS = "30"  # CoinGecko marks its own prices as fresh for 30 seconds
 DATABASE_FILE = Path(__file__).parent.parent / "nanostreet.db"
 
 
 def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
     """Tests pass a transport that answers instead of the network."""
-    yahoo = YahooRepository(os.environ.get("YAHOO_BASE_URL", YAHOO_URL), transport)
-    coingecko = CoinGeckoRepository(os.environ.get("COINGECKO_BASE_URL", COINGECKO_URL), transport)
+    cache_seconds = float(os.environ.get("UPSTREAM_CACHE_SECONDS", CACHE_SECONDS))
+    yahoo = YahooRepository(os.environ.get("YAHOO_BASE_URL", YAHOO_URL), transport, cache_seconds)
+    coingecko = CoinGeckoRepository(
+        os.environ.get("COINGECKO_BASE_URL", COINGECKO_URL), transport, cache_seconds
+    )
     storage = WatchlistRepository(os.environ.get("DATABASE_PATH", str(DATABASE_FILE)))
 
     @asynccontextmanager

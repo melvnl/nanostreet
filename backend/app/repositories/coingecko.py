@@ -7,9 +7,14 @@ from app.repositories.upstream import UpstreamClient
 
 
 class CoinGeckoRepository:
-    def __init__(self, base_url: str, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(
+        self,
+        base_url: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+        cache_seconds: float = 0,
+    ):
         self.http = httpx.AsyncClient(base_url=base_url, transport=transport)
-        self.client = UpstreamClient(Provider.COINGECKO, "CoinGecko", self.http)
+        self.client = UpstreamClient(Provider.COINGECKO, "CoinGecko", self.http, cache_seconds)
 
     async def search(self, query: str) -> list[dict]:
         path = "/search"

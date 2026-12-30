@@ -1,3 +1,4 @@
+import asyncio
 import copy
 import json
 from pathlib import Path
@@ -52,6 +53,12 @@ class FakeUpstream:
                 return httpx.Response(200, content=json.dumps(response))
         raise AssertionError(f"Unexpected upstream request: {request.url}")
 
+    async def handle_slowly(self, request: httpx.Request) -> httpx.Response:
+        """Answers after other tasks have had a turn, so simultaneous requests overlap."""
+        response = self.handle(request)
+        await asyncio.sleep(0.01)
+        return response
+
 
 @pytest.fixture
 def upstream() -> FakeUpstream:
@@ -62,6 +69,8 @@ def upstream() -> FakeUpstream:
 def api(upstream, tmp_path, monkeypatch):
     monkeypatch.setenv("YAHOO_BASE_URL", "http://yahoo.test")
     monkeypatch.setenv("COINGECKO_BASE_URL", "http://gecko.test/api/v3")
+    # Tests change what a provider answers. Tests of the cache turn it on themselves.
+    monkeypatch.setenv("UPSTREAM_CACHE_SECONDS", "0")
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
     with TestClient(create_app(transport=httpx.MockTransport(upstream.handle))) as client:
         yield client
