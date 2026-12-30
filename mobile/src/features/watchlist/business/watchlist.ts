@@ -12,9 +12,10 @@ export function sortByDailyChange(items: WatchlistItem[]): WatchlistItem[] {
   );
 }
 
-export function moveBy<T>(list: T[], index: number, step: -1 | 1): T[] {
-  const moved = [...list];
-  [moved[index], moved[index + step]] = [moved[index + step], moved[index]];
+/** Takes the entry at `from` out and puts it back at `to`; the entries between shift by one. */
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  const moved = list.filter((_, index) => index !== from);
+  moved.splice(to, 0, list[from]);
   return moved;
 }
 

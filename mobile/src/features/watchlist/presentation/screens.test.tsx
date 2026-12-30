@@ -5,6 +5,13 @@ import type { components } from '../../../data/api/generated/schema';
 
 type Schemas = components['schemas'];
 
+// Gestures need a real device; here the list only reports where a row was dropped.
+jest.mock('react-native-reorderable-list', () => ({
+  __esModule: true,
+  default: jest.requireActual('react-native').FlatList,
+  useReorderableDrag: () => () => {},
+}));
+
 const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -69,13 +76,18 @@ const detailOf = (...items: Schemas['QuotedItem'][]) => ({
 const open = (initialUrl: string) => renderRouter('./src/app', { initialUrl });
 
 const shownSymbols = () =>
-  screen.getAllByLabelText(/^(Remove|Move) \w+( up)?$/).map((button) => {
+  screen.getAllByLabelText(/^Remove \w+$/).map((button) => {
     const label: string = button.props.accessibilityLabel;
     return label.split(' ')[1];
   });
 
 const press = async (label: string) => {
   await fireEvent.press(screen.getByLabelText(label));
+};
+
+const moveInReorder = async (symbol: string, actionName: string) => {
+  const row = screen.getByLabelText(new RegExp(`^${symbol}, .* position`));
+  await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName } });
 };
 
 test('an unreachable backend shows an error with a retry, never an empty list', async () => {
@@ -138,8 +150,8 @@ test('reordering sends every item once, in the new order', async () => {
   await screen.findByText('A');
 
   await press('Reorder');
-  await press('Move C up');
-  await press('Move C up');
+  await moveInReorder('C', 'moveUp');
+  await moveInReorder('C', 'moveUp');
   await press('Save order');
 
   await screen.findByLabelText('Remove C');
@@ -148,6 +160,28 @@ test('reordering sends every item once, in the new order', async () => {
     body: { item_ids: [3, 1, 2] },
   });
   expect(shownSymbols()).toEqual(['C', 'A', 'B']);
+});
+
+test('a row dropped at the bottom is saved at the bottom, and Cancel forgets the move', async () => {
+  const requests = fakeBackend({
+    'GET /watchlists/1': () => detailOf(item(1, 'A', 1), item(2, 'B', 2), item(3, 'C', 3)),
+    'PUT /watchlists/1/items/order': () => ({ status: 200, body: [] }),
+  });
+  await open('/watchlist/1');
+  await screen.findByText('A');
+  const dropFirstRowLast = () =>
+    fireEvent(screen.getByLabelText('Items to reorder'), 'reorder', { from: 0, to: 2 });
+
+  await press('Reorder');
+  await dropFirstRowLast();
+  await press('Cancel');
+  expect(shownSymbols()).toEqual(['A', 'B', 'C']);
+
+  await press('Reorder');
+  await dropFirstRowLast();
+  await press('Save order');
+  await screen.findByLabelText('Remove A');
+  expect(requests.at(-1)?.body).toEqual({ item_ids: [2, 3, 1] });
 });
 
 test('a reorder of an out-of-date list is explained and shows the current items', async () => {
@@ -162,7 +196,7 @@ test('a reorder of an out-of-date list is explained and shows the current items'
   await open('/watchlist/1');
   await screen.findByText('A');
   await press('Reorder');
-  await press('Move B up');
+  await moveInReorder('B', 'moveUp');
 
   // Another phone removes B and adds C.
   current = detailOf(item(1, 'A', 1), item(3, 'C', 3));

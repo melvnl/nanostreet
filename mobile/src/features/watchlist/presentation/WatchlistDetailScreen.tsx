@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { WatchlistItem } from '../business/models';
-import { assetKey, inOrder, moveBy, sortByDailyChange, summarizeProblems } from '../business/watchlist';
+import { assetKey, inOrder, moveItem, sortByDailyChange, summarizeProblems } from '../business/watchlist';
 import { getWatchlist, removeItem, reorderItems } from '../service/watchlistApi';
 import { HttpError } from '../../../infrastructure/http/client';
 import {
@@ -18,6 +18,7 @@ import {
   WarningNotice,
 } from './components';
 import { ItemRow } from './ItemRow';
+import { ReorderList } from './ReorderList';
 import { messageOf, useLoad } from './useLoad';
 
 type ItemView = 'savedOrder' | 'dailyChange';
@@ -41,11 +42,7 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
 
   const { items, name } = state.data;
   const problems = summarizeProblems(items);
-  const shown = draftOrder
-    ? inOrder(items, draftOrder)
-    : view === 'dailyChange'
-      ? sortByDailyChange(items)
-      : items;
+  const shown = view === 'dailyChange' ? sortByDailyChange(items) : items;
 
   const remove = async (item: WatchlistItem) => {
     setFailure(null);
@@ -90,32 +87,21 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
     setRefreshing(false);
   };
 
-  const rowActions = (item: WatchlistItem, index: number) =>
-    draftOrder ? (
+  if (draftOrder) {
+    return (
       <>
-        <Button
-          accessibilityLabel={`Move ${item.symbol} up`}
-          disabled={saving || index === 0}
-          kind="secondary"
-          label="↑"
-          onPress={() => setDraftOrder(moveBy(draftOrder, index, -1))}
-        />
-        <Button
-          accessibilityLabel={`Move ${item.symbol} down`}
-          disabled={saving || index === draftOrder.length - 1}
-          kind="secondary"
-          label="↓"
-          onPress={() => setDraftOrder(moveBy(draftOrder, index, 1))}
+        <Stack.Screen options={{ title: name }} />
+        <PinnedFailure failure={failure} />
+        <ReorderList
+          items={inOrder(items, draftOrder)}
+          onCancel={() => setDraftOrder(null)}
+          onMove={(from, to) => setDraftOrder((ids) => ids && moveItem(ids, from, to))}
+          onSave={() => saveOrder(draftOrder)}
+          saving={saving}
         />
       </>
-    ) : (
-      <Button
-        accessibilityLabel={`Remove ${item.symbol}`}
-        kind="secondary"
-        label="Remove"
-        onPress={() => remove(item)}
-      />
     );
+  }
 
   return (
     <>
@@ -126,51 +112,33 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
         contentContainerStyle={styles.list}
         data={shown}
         keyExtractor={(item) => String(item.id)}
-        onRefresh={draftOrder ? undefined : refresh}
+        onRefresh={refresh}
         refreshing={refreshing}
         ListHeaderComponent={
           <View style={styles.header}>
-            {draftOrder ? (
-              <View style={styles.buttons}>
-                <Button
-                  disabled={saving}
-                  label="Save order"
-                  onPress={() => saveOrder(draftOrder)}
-                />
-                <Button
-                  disabled={saving}
-                  kind="secondary"
-                  label="Cancel"
-                  onPress={() => setDraftOrder(null)}
-                />
-              </View>
-            ) : (
-              <>
-                <View style={styles.buttons}>
-                  <Button
-                    label="Add asset"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/watchlist/[id]/add',
-                        params: { id: watchlistId, saved: items.map(assetKey).join(',') },
-                      })
-                    }
-                  />
-                  {items.length > 1 && (
-                    <Button kind="secondary" label="Reorder" onPress={startReorder} />
-                  )}
-                </View>
-                {items.length > 1 && (
-                  <PillSwitch
-                    onSelect={setView}
-                    options={[
-                      { value: 'savedOrder', label: 'My order' },
-                      { value: 'dailyChange', label: 'Daily change' },
-                    ]}
-                    selected={view}
-                  />
-                )}
-              </>
+            <View style={styles.buttons}>
+              <Button
+                label="Add asset"
+                onPress={() =>
+                  router.push({
+                    pathname: '/watchlist/[id]/add',
+                    params: { id: watchlistId, saved: items.map(assetKey).join(',') },
+                  })
+                }
+              />
+              {items.length > 1 && (
+                <Button kind="secondary" label="Reorder" onPress={startReorder} />
+              )}
+            </View>
+            {items.length > 1 && (
+              <PillSwitch
+                onSelect={setView}
+                options={[
+                  { value: 'savedOrder', label: 'My order' },
+                  { value: 'dailyChange', label: 'Daily change' },
+                ]}
+                selected={view}
+              />
             )}
             {state.refreshError && (
               <ErrorNotice message={`These prices may be out of date. ${state.refreshError}`} />
@@ -181,8 +149,18 @@ export function WatchlistDetailScreen({ watchlistId }: { watchlistId: number }) 
         ListEmptyComponent={
           <EmptyState title="Nothing here yet" hint="Add a stock or a coin to follow its price." />
         }
-        renderItem={({ item, index }) => (
-          <ItemRow actions={rowActions(item, index)} item={item} />
+        renderItem={({ item }) => (
+          <ItemRow
+            actions={
+              <Button
+                accessibilityLabel={`Remove ${item.symbol}`}
+                kind="secondary"
+                label="Remove"
+                onPress={() => remove(item)}
+              />
+            }
+            item={item}
+          />
         )}
       />
     </>
