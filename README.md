@@ -12,7 +12,9 @@ Taken from a browser build of the app with live prices on 31 December 2026.
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12 if it is missing
 - Node.js 22.13 or later (24.3 or later if you use version 24)
-- An iPhone with [Expo Go](https://apps.apple.com/us/app/expo-go/id982107779), on the same Wi-Fi as the computer
+- One of these to run the app:
+  - a Mac with the [iOS Simulator](https://docs.expo.dev/workflow/ios-simulator/) from Xcode 26.4 or later
+  - an iPhone with [Expo Go](https://apps.apple.com/us/app/expo-go/id982107779), on the same Wi-Fi as the computer
 
 No API keys are needed. Each block below starts from the repository root.
 
@@ -36,7 +38,11 @@ npm ci
 npx expo start
 ```
 
-1. Expo Go on an iPhone only opens projects from the account you are signed in to. Run `npx expo login` in `mobile/`, and sign in to Expo Go with the same free account.
+**iOS Simulator:** press `i` in that terminal. Expo installs Expo Go in the simulator and opens the app.
+
+**iPhone:** Expo Go on a real iPhone only opens projects from the account you are signed in to.
+
+1. Run `npx expo login` in `mobile/`, and sign in to Expo Go with the same free account.
 2. Scan the QR code with the Camera app.
 
 The app looks for the backend on port 8000 of the computer that runs `npx expo start`. To use another address:
@@ -46,9 +52,9 @@ cd mobile
 EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo start
 ```
 
-If the app says "Could not load", the terminal running Expo shows the address it tried. The app itself never shows it. Open `http://<your computer's address>:8000/docs` in the phone's browser. If that fails too, check the Wi-Fi and the computer's firewall.
+If the app says "Could not load", the terminal running Expo shows the address it tried. The app itself never shows it. Open `http://<your computer's address>:8000/docs` in the browser of the phone or simulator. If that fails too, check the Wi-Fi and the computer's firewall.
 
-The app was tested on an iPhone with Expo Go. Android and the iOS Simulator were not tested.
+I tested the app on an iPhone with Expo Go, and not on the iOS Simulator or Android.
 
 ## Run the tests
 
