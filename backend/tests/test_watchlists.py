@@ -116,6 +116,27 @@ def test_reorder_saves_the_order_and_rejects_anything_but_a_permutation(api, sav
     assert item_ids(api, saved_list) == [d, b, a, c]
 
 
+@pytest.mark.parametrize("other_phone", ["adds an item", "removes an item"])
+def test_two_phones_an_out_of_date_reorder_changes_nothing(api, upstream, saved_list, other_phone):
+    items_url = f"/watchlists/{saved_list}/items"
+    seen_by_first_phone = item_ids(api, saved_list)
+
+    if other_phone == "adds an item":
+        upstream.on(f"{CHART}/MSFT", make_chart("MSFT"))
+        msft = {"asset_type": "stock", "provider_id": "MSFT"}
+        assert api.post(items_url, json=msft).status_code == 201
+    else:
+        assert api.delete(f"{items_url}/{seen_by_first_phone[0]}").status_code == 204
+    current = item_ids(api, saved_list)
+    assert current != seen_by_first_phone
+
+    out_of_date = list(reversed(seen_by_first_phone))
+    response = api.put(f"{items_url}/order", json={"item_ids": out_of_date})
+
+    assert (response.status_code, response.json()["code"]) == (409, "order_mismatch")
+    assert item_ids(api, saved_list) == current
+
+
 def test_a_removed_item_stays_removed_and_new_items_go_last(api, saved_list):
     a, b, c, d = item_ids(api, saved_list)
     items_url = f"/watchlists/{saved_list}/items"
