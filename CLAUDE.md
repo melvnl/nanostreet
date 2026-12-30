@@ -17,16 +17,23 @@ Take-home: FastAPI backend in `backend/`, Expo app in `mobile/`, one git reposit
 - Stock search also looks up the exact symbol through the chart endpoint, because Yahoo search omits `ETH`.
 - Stock daily change: latest price against the previous trading day's close, taken from daily bars. Never use `chartPreviousClose` with `range=5d`.
 - Crypto daily change: latest price against the price 24 hours earlier.
-- Return currency with every price. `GBp` is pence.
+- Return currency with every price. `GBp`, `ZAc` and `ILA` are hundredths of the pound, rand and shekel.
 - A missing value is `null` with a reason, never 0. A provider failure keeps every item in the response.
 - Coins: one `/coins/markets` request, falling back to `market_chart` when that endpoint returns 404.
 - Items without a daily change sort last. Sorting never changes the saved order.
+
+## Documents
+- `documents/brief.md`: requirements with ids and status. Update the status when a requirement is finished.
+- `documents/api-quirks.md`: observed Yahoo and CoinGecko behavior. Read it before changing `app/repositories` or `app/services`. Add only what a real call showed, with its date.
+- `documents/adr/`: the reasoning behind the decisions above. To change a decision, add a new ADR that replaces the old one.
+
+The owner's usual agentic engineering workflow is a Software Factory: PRD, specs, ADRs and task files with approval gates. It is too heavy for this take-home, so only this folder is kept. Do not add `.factory/`, `specs/` or `tasks/`.
 
 ## Order of work
 1. Backend and failure tests
 2. OpenAPI export and generated mobile types
 3. Mobile screens and the partial-data mapping test
 4. E2 upstream load, then E1 safe reorder
-5. README commands checked from a clean clone
+5. README, including what `documents/` is for, with commands checked from a clean clone
 
 Commit at each step; never squash. The owner writes `DECISIONS.md` in their own words.

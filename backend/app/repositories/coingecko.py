@@ -25,7 +25,7 @@ class CoinGeckoRepository:
             "vs_currency": "usd",
             "ids": ",".join(coin_ids),
             "per_page": 250,  # the default of 100 would silently drop the rest
-            "precision": "full",  # otherwise tiny prices are too rounded to compute a change from
+            "precision": "full",  # the default rounds tiny prices to 8 decimals
         }
         rows = await self.client.get_json(path, params)
         if not isinstance(rows, list):
