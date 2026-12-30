@@ -11,7 +11,7 @@ The asset type plus the provider's own id, for example `stock:BRK-B` or `crypto:
 - Stocks: latest price against the previous trading day's close, in the exchange's timezone.
 - Crypto: latest price against 24 hours earlier, because crypto never closes.
 
-I don't use Yahoo's `chartPreviousClose`, because it is the close before the whole requested range. For AAPL it gave -0.42% when the real change was -0.96%.
+I don't use Yahoo's `chartPreviousClose`: for AAPL it gave -0.42% when the real change was -0.96%.
 
 This can mislead a user in two ways. At a weekend, a stock still shows the change from its last session. Sorting also mixes trading sessions with 24-hour windows. The response dates both prices.
 
@@ -29,18 +29,18 @@ This can mislead a user in two ways. At a weekend, a stock still shows the chang
 
 ## Upstream requests (E2)
 
-Measured against the live APIs with 20 stocks and 10 coins:
+Measured with 20 stocks and 10 coins on the live APIs:
 
 - First open: 21 requests, one per stock and one for all coins.
-- Immediate second open: 0. It was 21 before I added a 30-second cache.
+- Immediate second open: 0, or 21 without my 30-second cache.
 
-Without the cache, CoinGecko refused us on the sixth quick open. The cost is that a price can be 30 seconds older than the provider's.
+Without it, CoinGecko refused us on the sixth quick open. The cost: prices can be 30 seconds old.
 
 ## What AI got wrong
 
-I found this one on my iPhone. I searched for `BRK-A`, which was already in my watchlist, and the button still said "Add". AI had built the search screen to remember only what I added during that visit, and its tests passed. The screen now gets the saved list when it opens (`8d0fcee`).
-
-My review agent found another. AI set a 5-second timeout, but `httpx` applies it to each read, so a very slow provider held the watchlist for 20 seconds. It now covers the whole request (`b24129d`).
+- On my iPhone I searched for `BRK-A`, which was already in my watchlist, and the button still said "Add". AI had built the search screen to remember only what I added during that visit (`8d0fcee`).
+- I saw our backend's address on the error screen in a screenshot. I think that is very bad practice, even in a test app. Users can't do anything with it, attackers learn where to look, and test code often ends up in production. Users now get a plain message, and only the development log has the details (`e129510`).
+- My review agent found that `httpx` applies the 5-second timeout to each read, so a very slow provider held the watchlist for 20 seconds. It now covers the whole request (`b24129d`).
 
 ## What I skipped, and what I would do next
 
@@ -50,4 +50,4 @@ My review agent found another. AI set a 5-second timeout, but `httpx` applies it
 
 ## Out of scope
 
-The brief excludes login, deployment, live streaming prices, charts, renaming watchlists and pixel-perfect design, so I built none of them.
+Login, deployment, live streaming prices, charts, renaming watchlists and pixel-perfect design.
