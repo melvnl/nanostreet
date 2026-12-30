@@ -1,0 +1,40 @@
+import type { ComparedWith } from '../business/models';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatPrice(price: number, currency: string | null): string {
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: decimalsFor(price) };
+  // Yahoo's GBp, ZAc and ILA are hundredths of a currency. Intl would read GBp as pounds.
+  if (currency !== null && /^[A-Z]{3}$/.test(currency) && currency !== 'ILA') {
+    return price.toLocaleString('en-US', { style: 'currency', currency, ...digits });
+  }
+  return `${price.toLocaleString('en-US', digits)} ${currency ?? '(unknown currency)'}`;
+}
+
+/** Two decimals from 1 upwards. Below 1, enough to show four significant digits. */
+function decimalsFor(price: number): number {
+  return price >= 1 ? 2 : Math.min(20, 3 - Math.floor(Math.log10(price)));
+}
+
+export function formatChange(percent: number): string {
+  const rounded = percent.toFixed(2);
+  if (Number(rounded) === 0) {
+    return '0.00%';
+  }
+  return `${percent > 0 ? '+' : ''}${rounded}%`;
+}
+
+export function formatComparedWith(comparedWith: ComparedWith): string {
+  if (comparedWith.kind === 'dayEarlier') {
+    return 'vs 24h earlier';
+  }
+  // Split the text: new Date('2026-12-29') would show 28 Dec in American timezones.
+  const [, month, day] = comparedWith.date.split('-').map(Number);
+  return `vs ${day} ${MONTHS[month - 1]} close`;
+}
+
+/** In the phone's timezone. */
+export function formatTime(time: Date): string {
+  const minutes = String(time.getMinutes()).padStart(2, '0');
+  return `${time.getDate()} ${MONTHS[time.getMonth()]}, ${time.getHours()}:${minutes}`;
+}

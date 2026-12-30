@@ -17,14 +17,14 @@ A watchlist app for stocks and crypto: a FastAPI backend that reads public marke
 | B7 | Never present a missing value as a real number | Done |
 | B8 | One provider failing keeps the whole watchlist visible, with reasons | Done |
 | B9 | Export the schema to `backend/openapi.json` | Done |
-| M1 | Generate TypeScript types from the schema and use them in the API layer | Types generated; API layer to do |
-| M2 | Watchlist list: create, delete, open | To do |
-| M3 | Watchlist detail: search, add, remove, reorder | To do |
-| M4 | Sort by daily change and return to the saved order | To do |
-| M5 | Readable prices from $700,000 to a tiny fraction of a cent | To do |
-| M6 | Loading, empty, error and partial-data states look different | To do |
-| M7 | Show the backend's daily change without recalculating it | To do |
-| E1 | A reorder from an out-of-date list never drops or restores an item | Backend done; app to do |
+| M1 | Generate TypeScript types from the schema and use them in the API layer | Done |
+| M2 | Watchlist list: create, delete, open | Done |
+| M3 | Watchlist detail: search, add, remove, reorder | Done |
+| M4 | Sort by daily change and return to the saved order | Done |
+| M5 | Readable prices from $700,000 to a tiny fraction of a cent | Done |
+| M6 | Loading, empty, error and partial-data states look different | Done |
+| M7 | Show the backend's daily change without recalculating it | Done |
+| E1 | A reorder from an out-of-date list never drops or restores an item | Done; tested in the backend and the app |
 | E2 | 20 stocks and 10 coins open reliably and repeatedly; upstream requests measured | To do |
 
 Out of scope: login, deployment, live streaming prices, charts, renaming watchlists, pixel-perfect design.

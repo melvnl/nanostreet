@@ -23,6 +23,7 @@ Take-home: FastAPI backend in `backend/`, Expo app in `mobile/`, one git reposit
 - Items without a daily change sort last. Sorting never changes the saved order.
 
 ## Commands
+- Backend for a phone: `uv run uvicorn app.main:app --host 0.0.0.0 --port 8000`. The app finds it on the computer that runs `npx expo start`; `EXPO_PUBLIC_API_URL` overrides that.
 - After any change to the API models or routes: `uv run python -m scripts.export_openapi` in `backend/`, then `npm run generate:api` in `mobile/`. A backend test fails if the export is out of date.
 - Backend checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
 - Mobile checks: `npm test`, `npm run typecheck`, `npm run lint`
