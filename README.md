@@ -2,6 +2,12 @@
 
 Watchlists for stocks and crypto: a FastAPI backend that reads Yahoo Finance and CoinGecko, and an Expo app that talks only to that backend.
 
+| Watchlist | Reorder by dragging | CoinGecko down | Backend down |
+|---|---|---|---|
+| <img src="documents/screenshots/watchlist.png" width="200" alt="Watchlist with stocks and a coin, their prices and daily changes"> | <img src="documents/screenshots/reorder.png" width="200" alt="A row being dragged to a new place"> | <img src="documents/screenshots/coingecko-down.png" width="200" alt="Yellow notice naming the coins without prices; stocks keep theirs"> | <img src="documents/screenshots/backend-down.png" width="200" alt="Red error with a Try again button"> |
+
+Taken from a browser build of the app with live prices on 31 December 2026.
+
 ## You need
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12 if it is missing
@@ -98,6 +104,10 @@ COINGECKO_BASE_URL=http://127.0.0.1:9 uv run uvicorn app.main:app --host 0.0.0.0
 
 Every item stays in the watchlist. Coins show "No price" with the reason, and stocks keep their prices.
 
+## Clean up
+
+Everything the project installs or saves is inside this folder: `backend/.venv`, `backend/nanostreet.db`, `mobile/node_modules` and `mobile/.expo`. Delete the folder to remove it. Only the shared download caches of uv and npm stay on the computer, and Python 3.12 if uv had to install it.
+
 ## Where things are
 
 ```text
@@ -120,3 +130,10 @@ Good places to start reading: `backend/app/services/daily_change.py` and `backen
 - `CLAUDE.md`: instructions for the AI agent that helped build this.
 
 I normally build with AI agents through a "Software Factory" workflow of PRDs, specs, decision records and approval gates. That is too heavy for a take-home this size, so I kept only the `documents/` folder from it.
+
+## Time spent
+
+About 2 hours 20 minutes, working with AI agents, from the session logs and commit times:
+
+- 30 December, 12:25 to 12:49: read the brief and started calling the APIs.
+- 30 December, 23:44 to 31 December, 01:41: design, backend, app, tests and documents.
