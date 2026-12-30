@@ -25,7 +25,7 @@ This can mislead a user in two ways. At a weekend, a stock still shows the chang
 | No change to sort by | Item goes last | Unknown is not zero |
 | Reorder of an old list | 409, nothing is saved | An item could vanish or return |
 | `BRK.B` | Sent to Yahoo as `BRK-B` | Yahoo returns 404 for `BRK.B` |
-| London prices in pence | App shows pounds, with the pence below | `GBp` looks like pounds |
+| `SHEL.L` is priced in `GBp` (pence) | App shows £38.865, then 3,886.50p | I didn't know what `GBp` meant |
 
 ## Upstream requests (E2)
 
