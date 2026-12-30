@@ -14,7 +14,7 @@ Observed by calling the live APIs on 2026-12-30 (UTC). "Fixture" means the respo
 | Y6 | With `range=5d`, `chartPreviousClose` is the close before the 5 days: 341.54 for AAPL, when the previous close was 343.40. Fixture. | Uses the daily bars. AAPL shows -0.96%, not -0.42% |
 | Y7 | The latest daily close can be `null` while `regularMarketPrice` is present (`7203.T`). Fixture. | Takes the latest price from the metadata |
 | Y8 | A US or Tokyo daily bar is stamped with the market's opening time, not its close. | Returns a stock's previous price with a date, not a time |
-| Y9 | Some prices are in a hundredth of the currency: `GBp` (`SHEL.L`), `ZAc` (`NPN.JO`), `ILA` (`TEVA.TA`). | Returns Yahoo's currency code unchanged |
+| Y9 | Some prices are in a hundredth of the currency: `GBp` (`SHEL.L`), `ZAc` (`NPN.JO`), `ILA` (`TEVA.TA`). | Returns Yahoo's currency code unchanged; the app shows `£38.865` with "Quoted as 3,886.50p" below |
 | Y10 | Search mixes in futures, options, indices and crypto. | Keeps `EQUITY` and `ETF` |
 | Y11 | `quotesCount=30` still returned 7 results. | Does not rely on it |
 | Y12 | A delisted symbol (`TWTR`) and one that never existed give the same 404. | Reports `unknown_asset` when adding, `no_provider_data` for a saved item |

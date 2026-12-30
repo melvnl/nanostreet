@@ -2,13 +2,46 @@ import type { ComparedWith } from '../business/models';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** Currency codes Yahoo uses for prices in hundredths. Only the case separates GBp from GBP. */
+const QUOTED_IN_CENTS = new Map([
+  ['GBp', { currency: 'GBP', unit: 'p' }],
+  ['ZAc', { currency: 'ZAR', unit: 'c' }],
+  ['ILA', { currency: 'ILS', unit: ' agorot' }],
+]);
+
 export function formatPrice(price: number, currency: string | null): string {
-  const digits = { minimumFractionDigits: 2, maximumFractionDigits: decimalsFor(price) };
-  // Yahoo's GBp, ZAc and ILA are hundredths of a currency. Intl would read GBp as pounds.
-  if (currency !== null && /^[A-Z]{3}$/.test(currency) && currency !== 'ILA') {
-    return price.toLocaleString('en-US', { style: 'currency', currency, ...digits });
+  const inCents = currency === null ? undefined : QUOTED_IN_CENTS.get(currency);
+  if (inCents) {
+    const converted = price / 100;
+    // A third decimal, because London prices move in half pennies.
+    return formatMoney(converted, inCents.currency, Math.max(3, decimalsFor(converted)));
   }
-  return `${price.toLocaleString('en-US', digits)} ${currency ?? '(unknown currency)'}`;
+  return formatMoney(price, currency, decimalsFor(price));
+}
+
+/** The exchange's own quote, which is what a trader compares with a broker. */
+export function formatQuotedInCents(price: number, currency: string | null): string | null {
+  const inCents = currency === null ? undefined : QUOTED_IN_CENTS.get(currency);
+  return inCents ? `Quoted as ${formatNumber(price, decimalsFor(price))}${inCents.unit}` : null;
+}
+
+function formatMoney(price: number, currency: string | null, decimals: number): string {
+  if (currency !== null && /^[A-Z]{3}$/.test(currency)) {
+    return price.toLocaleString('en-US', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: decimals,
+    });
+  }
+  return `${formatNumber(price, decimals)} ${currency ?? '(unknown currency)'}`;
+}
+
+function formatNumber(value: number, decimals: number): string {
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: decimals,
+  });
 }
 
 /** Two decimals from 1 upwards. Below 1, enough to show four significant digits. */

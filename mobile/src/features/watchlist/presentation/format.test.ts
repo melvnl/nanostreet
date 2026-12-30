@@ -1,4 +1,10 @@
-import { formatChange, formatComparedWith, formatPrice, formatTime } from './format';
+import {
+  formatChange,
+  formatComparedWith,
+  formatPrice,
+  formatQuotedInCents,
+  formatTime,
+} from './format';
 
 test.each([
   [700000, 'USD', '$700,000.00'],
@@ -11,9 +17,24 @@ test.each([
   expect(formatPrice(price, currency)).toBe(expected);
 });
 
-test('pence are not shown as pounds, and an unknown currency is not shown as dollars', () => {
-  expect(formatPrice(3892.5, 'GBp')).toBe('3,892.50 GBp');
-  expect(formatPrice(13210, 'ILA')).toBe('13,210.00 ILA');
+test('a price quoted in pence is converted once, and keeps its half pennies', () => {
+  expect(formatPrice(3886.5, 'GBp')).toBe('£38.865');
+  expect(formatPrice(3886, 'GBp')).toBe('£38.86');
+  expect(formatPrice(0.45, 'GBp')).toBe('£0.0045');
+  expect(formatPrice(38.86, 'GBP')).toBe('£38.86');
+  expect(formatPrice(13210, 'ILA')).toBe('₪132.10');
+  expect(formatPrice(450025, 'ZAc')).toMatch(/^ZAR\s4,500\.25$/);
+});
+
+test('only a price quoted in pence or cents shows the original quote', () => {
+  expect(formatQuotedInCents(3886.5, 'GBp')).toBe('Quoted as 3,886.50p');
+  expect(formatQuotedInCents(450025, 'ZAc')).toBe('Quoted as 450,025.00c');
+  expect(formatQuotedInCents(13210, 'ILA')).toBe('Quoted as 13,210.00 agorot');
+  expect(formatQuotedInCents(38.86, 'GBP')).toBeNull();
+  expect(formatQuotedInCents(10, null)).toBeNull();
+});
+
+test('an unknown currency is not shown as dollars', () => {
   expect(formatPrice(10, null)).toBe('10.00 (unknown currency)');
 });
 

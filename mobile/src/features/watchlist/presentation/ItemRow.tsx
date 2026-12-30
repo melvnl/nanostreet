@@ -3,10 +3,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { WatchlistItem } from '../business/models';
 import { AssetTypeBadge } from './components';
-import { formatChange, formatComparedWith, formatPrice, formatTime } from './format';
+import {
+  formatChange,
+  formatComparedWith,
+  formatPrice,
+  formatQuotedInCents,
+  formatTime,
+} from './format';
 import { colors } from './theme';
 
 export function ItemRow({ item, actions }: { item: WatchlistItem; actions: ReactNode }) {
+  const quotedInCents = item.price === null ? null : formatQuotedInCents(item.price, item.currency);
+
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -27,6 +35,7 @@ export function ItemRow({ item, actions }: { item: WatchlistItem; actions: React
               {formatPrice(item.price, item.currency)}
             </Text>
           )}
+          {quotedInCents && <Text style={styles.small}>{quotedInCents}</Text>}
           {item.changePercent === null ? (
             <Text style={styles.missing}>No daily change</Text>
           ) : (

@@ -17,7 +17,7 @@ Take-home: FastAPI backend in `backend/`, Expo app in `mobile/`, one git reposit
 - Stock search also looks up the exact symbol through the chart endpoint, because Yahoo search omits `ETH`.
 - Stock daily change: latest price against the previous trading day's close, taken from daily bars. Never use `chartPreviousClose` with `range=5d`.
 - Crypto daily change: latest price against the price 24 hours earlier.
-- Return currency with every price. `GBp`, `ZAc` and `ILA` are hundredths of the pound, rand and shekel.
+- Return currency with every price. `GBp`, `ZAc` and `ILA` are hundredths of the pound, rand and shekel. The API returns them unchanged; the app shows the main currency with the original quote below.
 - A missing value is `null` with a reason, never 0. A provider failure keeps every item in the response.
 - Coins: one `/coins/markets` request, falling back to `market_chart` when that endpoint returns 404.
 - Upstream answers are shared for 30 seconds. `UPSTREAM_CACHE_SECONDS=0` turns that off.
